@@ -1,0 +1,227 @@
+diff --git a/src/commands.rs b/src/commands.rs
+index c7b32f7..5f6a3e9 100644
+--- a/src/commands.rs
++++ b/src/commands.rs
+@@ -1136,12 +1136,14 @@ fn to_next_display(
+     config: Res<Config>,
+     mut commands: Commands,
+ ) {
+-    let Some(Operation::ToNextDisplay(move_focus)) =
+-        filter_window_operations(&mut messages, |op| {
+-            matches!(op, Operation::ToNextDisplay(_))
+-        })
+-        .next()
+-    else {
++    let Some((direction, move_focus)) = filter_window_operations(&mut messages, |op| {
++        matches!(op, Operation::ToNextDisplay(_) | Operation::ToDisplay(..))
++    })
++    .find_map(|op| match op {
++        Operation::ToNextDisplay(move_focus) => Some((None, *move_focus)),
++        Operation::ToDisplay(direction, move_focus) => Some((Some(direction.clone()), *move_focus)),
++        _ => None,
++    }) else {
+         return;
+     };
+ 
+@@ -1162,7 +1164,23 @@ fn to_next_display(
+     // for on both the source and target displays.
+     let source_viewport_width = active_display.actual_bounds(&config).width();
+ 
+-    let Some(other) = active_display.other().next() else {
++    // Pick the target display: the first other display for `ToNextDisplay`,
++    // or the neighbouring one in display order for `ToDisplay`.
++    let active_key = display_order_key(active_display.display());
++    let other = match direction {
++        None => active_display.other().next(),
++        Some(direction) => {
++            let target = neighbour_display_key(
++                active_key,
++                active_display.other().map(|display| display_order_key(&display)),
++                &direction,
++            );
++            active_display
++                .other()
++                .find(|display| Some(display_order_key(display)) == target)
++        }
++    };
++    let Some(other) = other else {
+         debug!("no other display to move window to.");
+         return;
+     };
+@@ -1242,6 +1260,29 @@ fn to_next_display(
+     }
+ }
+ 
++/// Sort key for directional display commands. Displays are ordered
++/// top-to-bottom, then left-to-right (by their top-left corner), so a
++/// staircase arrangement where each display sits below the previous one reads
++/// as a left-to-right row: West = previous, East = next.
++fn display_order_key(display: &Display) -> (i32, i32) {
++    let min = display.bounds().min;
++    (min.y, min.x)
++}
++
++/// The order key of the display next to `current` in `direction`
++/// (`West` = previous, `East` = next), if any.
++fn neighbour_display_key(
++    current: (i32, i32),
++    others: impl Iterator<Item = (i32, i32)>,
++    direction: &Direction,
++) -> Option<(i32, i32)> {
++    match direction {
++        Direction::West => others.filter(|key| *key < current).max(),
++        Direction::East => others.filter(|key| *key > current).min(),
++        _ => None,
++    }
++}
++
+ /// Moves the mouse pointer to the next available display.
+ #[instrument(level = Level::DEBUG, skip_all)]
+ fn mouse_to_next_display(
+@@ -1252,24 +1293,44 @@ fn mouse_to_next_display(
+     window_manager: Res<WindowManager>,
+     mut commands: Commands,
+ ) {
+-    if !messages.read().any(|event| {
+-        matches!(
+-            event,
+-            Event::Command {
+-                command: Command::Mouse(MouseMove::ToNextDisplay),
+-            }
+-        )
+-    }) {
++    let Some(mouse_move) = messages.read().find_map(|event| match event {
++        Event::Command {
++            command: Command::Mouse(mouse_move),
++        } => Some(mouse_move.clone()),
++        _ => None,
++    }) else {
+         return;
+-    }
++    };
+ 
+     let Some(cursor_position) = window_manager.cursor_position().map(origin_from) else {
+         return;
+     };
+-    let Some(other) = displays
+-        .into_iter()
+-        .find(|display| !display.bounds().contains(cursor_position))
+-    else {
++    let other = match &mouse_move {
++        MouseMove::ToNextDisplay => displays
++            .iter()
++            .find(|display| !display.bounds().contains(cursor_position)),
++        MouseMove::ToDisplay(direction) => {
++            // Start from the display under the cursor (focus follows mouse).
++            let current = displays
++                .iter()
++                .find(|display| display.bounds().contains(cursor_position))
++                .map(display_order_key);
++            current
++                .and_then(|current| {
++                    neighbour_display_key(
++                        current,
++                        displays.iter().map(display_order_key),
++                        direction,
++                    )
++                })
++                .and_then(|target| {
++                    displays
++                        .iter()
++                        .find(|display| display_order_key(display) == target)
++                })
++        }
++    };
++    let Some(other) = other else {
+         debug!("no other display to move mouse to.");
+         return;
+     };
+diff --git a/src/types/argv.rs b/src/types/argv.rs
+index f9e6d40..441824f 100644
+--- a/src/types/argv.rs
++++ b/src/types/argv.rs
+@@ -98,6 +98,8 @@ fn parse_operation(argv: &[&str]) -> Result<Operation> {
+         "tabbeddisplay" => Operation::ToggleTabbedDisplay,
+         "nextdisplay" => Operation::ToNextDisplay(MoveFocus::Follow),
+         "nextdisplaysend" => Operation::ToNextDisplay(MoveFocus::Stay),
++        "displaymove" => Operation::ToDisplay(Direction::parse(argument()?)?, MoveFocus::Follow),
++        "displaysend" => Operation::ToDisplay(Direction::parse(argument()?)?, MoveFocus::Stay),
+         "snap" => Operation::Snap,
+         "copyrule" => Operation::CopyRule,
+         // The `virtual*` verbs take either a direction or a workspace number,
+@@ -147,6 +149,10 @@ fn virtual_target(
+ fn parse_mouse_move(argv: &[&str]) -> Result<MouseMove> {
+     match *argv.first().unwrap_or(&"") {
+         "nextdisplay" => Ok(MouseMove::ToNextDisplay),
++        "display" => Ok(MouseMove::ToDisplay(Direction::parse(
++            argv.get(1)
++                .ok_or_else(|| ParseError::new(format!("invalid mouse command '{argv:?}'")))?,
++        )?)),
+         _ => Err(ParseError::new(format!("invalid mouse command '{argv:?}'"))),
+     }
+ }
+@@ -167,6 +173,9 @@ impl Command {
+             Command::Mouse(MouseMove::ToNextDisplay) => {
+                 vec!["mouse".to_string(), "nextdisplay".to_string()]
+             }
++            Command::Mouse(MouseMove::ToDisplay(direction)) => {
++                vec!["mouse".to_string(), "display".to_string(), direction.token()]
++            }
+             Command::Quit => vec!["quit".to_string()],
+             Command::Restart => vec!["restart".to_string()],
+             Command::PrintState => vec!["printstate".to_string()],
+@@ -196,6 +205,12 @@ impl Operation {
+             Operation::SetWidth(_) | Operation::FullWidth => owned(&["fullwidth"]),
+             Operation::ToNextDisplay(MoveFocus::Follow) => owned(&["nextdisplay"]),
+             Operation::ToNextDisplay(MoveFocus::Stay) => owned(&["nextdisplaysend"]),
++            Operation::ToDisplay(direction, MoveFocus::Follow) => {
++                vec!["displaymove".to_string(), direction.token()]
++            }
++            Operation::ToDisplay(direction, MoveFocus::Stay) => {
++                vec!["displaysend".to_string(), direction.token()]
++            }
+             Operation::Equalize => owned(&["equalize"]),
+             Operation::Balance => owned(&["balance"]),
+             Operation::Manage => owned(&["manage"]),
+@@ -255,6 +270,8 @@ mod tests {
+             Operation::FullWidth,
+             Operation::ToNextDisplay(MoveFocus::Follow),
+             Operation::ToNextDisplay(MoveFocus::Stay),
++            Operation::ToDisplay(Direction::West, MoveFocus::Follow),
++            Operation::ToDisplay(Direction::East, MoveFocus::Stay),
+             Operation::Equalize,
+             Operation::Balance,
+             Operation::Manage,
+@@ -297,6 +314,8 @@ mod tests {
+             Command::MenuBar(true),
+             Command::MenuBar(false),
+             Command::Mouse(MouseMove::ToNextDisplay),
++            Command::Mouse(MouseMove::ToDisplay(Direction::West)),
++            Command::Mouse(MouseMove::ToDisplay(Direction::East)),
+         ] {
+             assert_eq!(
+                 format!("{:?}", round_trip(&command)),
+diff --git a/src/types/commands.rs b/src/types/commands.rs
+index 5cda7dd..5f077f9 100644
+--- a/src/types/commands.rs
++++ b/src/types/commands.rs
+@@ -234,6 +234,9 @@ pub enum Operation {
+     FullWidth,
+     /// Moves the focused window to the next available display.
+     ToNextDisplay(MoveFocus),
++    /// Moves the focused window to the nearest display in the given
++    /// direction (`West` / `East`), based on the displays' screen positions.
++    ToDisplay(Direction, MoveFocus),
+     /// Distributes heights equally among windows in the focused stack.
+     Equalize,
+     /// Makes all columns in the active strip the same width as the focused window.
+@@ -290,6 +293,9 @@ pub enum Operation {
+ pub enum MouseMove {
+     /// Moves the mouse pointer to the next available display.
+     ToNextDisplay,
++    /// Moves the mouse pointer (and focus) to the neighbouring display in
++    /// the given direction (`West` / `East`).
++    ToDisplay(Direction),
+ }
+ 
+ /// Represents a command that can be issued to the window manager.

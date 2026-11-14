@@ -2,7 +2,6 @@
   imports = [
     ./blink-cmp.nix
     ./conform.nix
-    ./copilot.nix
     ./debugprint.nix
     ./diffview.nix
     ./flash.nix

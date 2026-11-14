@@ -61,7 +61,6 @@
         cmdline.enabled = false;
         appearance = {
           kind_icons = {
-            Copilot = "";
             Text = "󰉿";
             Method = "󰊕";
             Function = "󰊕";

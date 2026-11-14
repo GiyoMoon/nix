@@ -3,22 +3,19 @@
 let
   taps = [
     "homebrew/services"
-    # yabai and skhd
-    "koekeishiya/formulae"
     "mac-cleanup/mac-cleanup-py"
     # sketchybar
     "felixkratz/formulae"
   ];
 
   brews = [
-    "mac-cleanup-py"
+    "mac-cleanup/mac-cleanup-py/mac-cleanup-py"
     "monero"
     "felixkratz/formulae/sketchybar"
-    "koekeishiya/formulae/skhd"
-    "koekeishiya/formulae/yabai"
     "media-control"
     "asheshgoplani/tap/agent-deck"
-    "ashuttl/linecast/linecast"
+    "linecast"
+    "omlahore/tap/removemacai"
   ];
 
   casks = [
@@ -64,6 +61,8 @@ let
     "utm"
     "vlc"
     "wireshark-app"
+    "amp-app"
+    "solidcraft"
   ];
 in
 {

@@ -22,7 +22,6 @@
       pkg:
       builtins.elem (lib.getName pkg) [
         "git-conflict.nvim"
-        "copilot-language-server"
       ];
 
     extraPlugins = with pkgs.vimPlugins; [

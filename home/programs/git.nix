@@ -17,6 +17,7 @@
       core.editor = "nvim";
       alias = {
         c = "commit";
+        s = "status";
 
         pl = "pull";
         pu = "push";
@@ -42,6 +43,16 @@
     includes = [
       {
         condition = "gitdir:~/Documents/work/";
+        contents = {
+          user = {
+            name = "Jasmin";
+            email = "blink@jasi.dev";
+            signingKey = "6BCBF2FCCE79B9919B1B4AA39F3D123478A32800";
+          };
+        };
+      }
+      {
+        condition = "gitdir:~/work/";
         contents = {
           user = {
             name = "Jasmin";

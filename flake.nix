@@ -32,6 +32,10 @@
       url = "https://github.com/kvndrsslr/sketchybar-app-font/releases/download/v2.0.51/icon_map.sh";
       flake = false;
     };
+    paneru = {
+      url = "github:karinushka/paneru";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs =
@@ -50,6 +54,7 @@
           pkg:
           builtins.elem (nixpkgs.lib.getName pkg) [
             "claude-code"
+            "amp-cli"
           ];
       };
     in

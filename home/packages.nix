@@ -55,7 +55,7 @@
     maple-mono.NF
 
     # javascript
-    nodejs_22
+    nodejs_24
     pnpm
     yarn
     bun
@@ -96,5 +96,7 @@
     php85Extensions.imagick
 
     wireguard-tools
+
+    amp-cli
   ];
 }

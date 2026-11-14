@@ -26,7 +26,7 @@
     ./programs/shell.nix
     ./programs/sketchybar
     ./programs/starship.nix
-    ./programs/yabai.nix
+    ./programs/paneru.nix
   ];
 
   home.activation = {

@@ -7,4 +7,6 @@
     ./rose-pine.nix
     ./tokyonight.nix
   ];
+
+  programs.nixvim.colorschemes.gruvbox.enable = true;
 }

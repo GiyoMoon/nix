@@ -27,7 +27,7 @@
       "kitty_mod+p" = "next_layout";
     };
     settings = {
-      kitty_mod = "shift+cmd";
+      kitty_mod = "shift+alt";
       enabled_layouts = "horizontal,vertical";
 
       window_padding_width = 15;
