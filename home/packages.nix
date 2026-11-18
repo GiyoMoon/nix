@@ -11,92 +11,107 @@
     extraOptions = [ "--group-directories-first" ];
   };
 
-  home.packages = with pkgs; [
-    pinentry_mac
-    gnupg
+  home.packages =
+    with pkgs;
+    let
+      php = pkgs.php85.buildEnv {
+        extensions =
+          { enabled, all }:
+          enabled
+          ++ [
+            all.imagick
+            all.redis
+          ];
+        extraConfig = ''
+          memory_limit = 8G
+          opcache.enable_cli = 1
+          opcache.memory_consumption = 256
+          opcache.max_accelerated_files = 50000
+        '';
+      };
+    in
+    [
+      pinentry_mac
+      gnupg
 
-    # cli
-    cloudflared
-    fd
-    gnused
-    (writeShellScriptBin "gsed" "exec ${gnused}/bin/sed \"$@\"")
-    hadolint
-    hyperfine
-    ripgrep
-    wget
-    yt-dlp
-    ollama
-    jq
-    lima
-    xz
-    fastlane
-    coreutils
-    kubectl
-    rcon
-    mgitstatus
-    dust
-    gh
-    rainfrog
-    restic
-    rclone
-    tor
-    xmrig
-    btop
-    deploy-rs
+      # cli
+      cloudflared
+      fd
+      gnused
+      (writeShellScriptBin "gsed" "exec ${gnused}/bin/sed \"$@\"")
+      hadolint
+      hyperfine
+      ripgrep
+      wget
+      yt-dlp
+      ollama
+      jq
+      lima
+      xz
+      fastlane
+      coreutils
+      kubectl
+      rcon
+      mgitstatus
+      dust
+      gh
+      rainfrog
+      restic
+      rclone
+      tor
+      xmrig
+      btop
+      deploy-rs
 
-    wasm-pack
+      wasm-pack
 
-    nerd-fonts.fira-code
-    nerd-fonts.agave
-    nerd-fonts.monaspace
-    nerd-fonts.caskaydia-cove
-    nerd-fonts.geist-mono
-    nerd-fonts.symbols-only
-    maple-mono.NF
+      nerd-fonts.fira-code
+      nerd-fonts.agave
+      nerd-fonts.monaspace
+      nerd-fonts.caskaydia-cove
+      nerd-fonts.geist-mono
+      nerd-fonts.symbols-only
+      maple-mono.NF
 
-    # javascript
-    nodejs_24
-    pnpm
-    yarn
-    bun
+      # javascript
+      nodejs_24
+      pnpm
+      yarn
+      bun
 
-    rustup
-    sqlx-cli
-    espup
-    esp-generate
-    espflash
+      rustup
+      sqlx-cli
+      espup
+      esp-generate
+      espflash
 
-    jujutsu
-    gleam
-    beam.packages.erlang_28.erlang
+      jujutsu
+      gleam
+      beam.packages.erlang_28.erlang
 
-    claude-code
+      claude-code
 
-    mumble
+      mumble
 
-    # mobile development
-    cocoapods
-    temurin-bin-17
+      # mobile development
+      cocoapods
+      temurin-bin-17
 
-    # formatters
-    stylua
-    nixfmt
-    prettierd
+      # formatters
+      stylua
+      nixfmt
+      prettierd
 
-    typst
+      typst
 
-    # php stuff :(
-    (php85.buildEnv {
-      extraConfig = ''
-        memory_limit = 2G
-        extension = ${php85Extensions.imagick}/lib/php/extensions/imagick.so
-      '';
-    })
-    php85Packages.composer
-    php85Extensions.imagick
+      # php stuff :(
+      php
+      php.packages.composer
 
-    wireguard-tools
+      wireguard-tools
 
-    amp-cli
-  ];
+      amp-cli
+
+      mysql84
+    ];
 }
