@@ -63,6 +63,8 @@ let
     "wireshark-app"
     "amp-app"
     "solidcraft"
+    "spotify"
+    "rawtherapee"
   ];
 in
 {

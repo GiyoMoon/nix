@@ -67,7 +67,7 @@ in
           padding_right=0
           icon.font="Symbols Nerd Font Mono:Regular:15.0"
           label.font="Maple Mono NF:Bold:13.0"
-          icon.color=0xffd3869b
+          icon.color=0xfffe8019
           label.color=0xffebdbb2
           icon.padding_left=10
           icon.padding_right=6
